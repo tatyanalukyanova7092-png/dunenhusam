@@ -98,6 +98,19 @@
   .tbl tfoot td{font-weight:800;background:#eef1f6;border-bottom:0}
   .tbl .nowrap{white-space:nowrap}
   .tip{font-size:.8rem;color:var(--muted);margin-top:8px}
+  table.tbl3{min-width:0;table-layout:fixed}
+  .tbl3 th.h-in{background:var(--in)} .tbl3 th.h-out{background:var(--out)}
+  .tbl3 th{font-size:.9rem;text-align:center}
+  .tbl3 td{width:33.3%;border-right:1px solid var(--line)} .tbl3 td:last-child{border-right:0}
+  .tbl3 tbody tr{cursor:default} .tbl3 tbody tr:nth-child(even){background:transparent}
+  .tbl3 td.cell{cursor:pointer} .tbl3 td.cell:active{background:#e8ecf3}
+  .tbl3 .ct{font-weight:700;overflow-wrap:anywhere}
+  .tbl3 .ca{font-weight:800;font-size:.95rem;white-space:nowrap}
+  .tbl3 .cs{font-size:.72rem;color:var(--muted);overflow-wrap:anywhere}
+  .tbl3 .rest{font-weight:700;vertical-align:middle}
+  .tbl3 tfoot td{vertical-align:top} .tbl3 tfoot small{display:block;font-size:.72rem;color:var(--muted);font-weight:600}
+  .tbl3 tfoot div{font-size:.9rem;white-space:nowrap}
+  .tbl3 td,.tbl3 th{padding-left:6px;padding-right:6px}
   .day{font-size:.82rem;color:var(--muted);font-weight:700;margin:8px 2px 0}
   .objs{display:flex;flex-direction:column;gap:6px;margin-top:10px}
   .obj{display:flex;justify-content:space-between;gap:8px;font-size:.92rem;padding:8px 10px;border-radius:10px;background:#f6f7fa}
@@ -627,15 +640,23 @@ if (typeof module !== 'undefined') module.exports = Parser;
 
   // ---------- Таблица (строится сама из записей) ----------
   function renderTable(rows, tin, tout){
-    var asc = rows.slice().reverse(), bal = 0, showObj = !$('fObj').value;
-    var h = '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>№</th><th>Дата</th>'+(showObj?'<th>Объект</th>':'')+'<th>За что</th><th>Кому / от кого</th><th class="num">Доход</th><th class="num">Расход</th><th class="num">Остаток</th></tr></thead><tbody>';
-    asc.forEach(function(r, i){
-      bal += r.type==='in' ? r.amount : -r.amount;
-      h += '<tr data-id="'+r.id+'"><td>'+(i+1)+'</td><td class="nowrap">'+fmtDate(r.date)+'</td>'+(showObj?'<td>'+esc(r.object)+'</td>':'')+'<td>'+esc(r.title)+'</td><td>'+esc(r.who)+'</td>'+
-        '<td class="num c-in">'+(r.type==='in'?money(r.amount):'')+'</td><td class="num c-out">'+(r.type==='out'?money(r.amount):'')+'</td><td class="num">'+money(bal)+'</td></tr>';
-    });
-    h += '</tbody><tfoot><tr><td colspan="'+(showObj?5:4)+'">Итого</td><td class="num c-in">'+money(tin)+'</td><td class="num c-out">'+money(tout)+'</td><td class="num">'+money(tin-tout)+'</td></tr></tfoot></table></div>';
-    h += '<div class="tip">Нажмите на строку, чтобы исправить или удалить. Таблицу можно двигать пальцем вбок.</div>';
+    // Доходы и расходы — каждый в своём столбце сверху вниз. Остаток = все доходы минус расходы на этот момент.
+    var asc = rows.slice().reverse(), showObj = !$('fObj').value;
+    var ins = asc.filter(function(r){ return r.type==='in'; }), outs = asc.filter(function(r){ return r.type==='out'; });
+    function cell(r, cls){
+      if (!r) return '<td class="blank"></td>';
+      var sub = [fmtDate(r.date), r.who, showObj ? r.object : ''].filter(Boolean).join(' · ');
+      return '<td class="cell" data-id="'+r.id+'"><div class="ct">'+esc(r.title)+'</div><div class="ca '+cls+'">'+money(r.amount)+'</div><div class="cs">'+esc(sub)+'</div></td>';
+    }
+    var n = Math.max(ins.length, outs.length), spent = 0;
+    var h = '<div class="tbl-wrap"><table class="tbl tbl3"><thead><tr><th class="h-in">Доходы</th><th class="h-out">Расходы</th><th class="num">Остаток</th></tr></thead><tbody>';
+    for (var i=0;i<n;i++){
+      var o = outs[i];
+      if (o) spent += o.amount;
+      h += '<tr>'+cell(ins[i],'c-in')+cell(o,'c-out')+'<td class="num rest">'+(o || i===0 ? money(tin - spent) : '')+'</td></tr>';
+    }
+    h += '</tbody><tfoot><tr><td><small>Всего доходов</small><div class="c-in">'+money(tin)+'</div></td><td><small>Всего расходов</small><div class="c-out">'+money(tout)+'</div></td><td class="num"><small>Остаток</small><div style="color:'+(tin-tout<0?'var(--out)':'var(--ink)')+'">'+money(tin-tout)+'</div></td></tr></tfoot></table></div>';
+    h += '<div class="tip">Остаток: все доходы минус расходы по порядку. Нажмите на запись, чтобы исправить или удалить.</div>';
     $('list').innerHTML = h;
   }
 
@@ -692,7 +713,7 @@ if (typeof module !== 'undefined') module.exports = Parser;
     save(); closeEdit(); render(); toast('Запись удалена');
   };
   $('list').addEventListener('click', function(e){
-    var b = e.target.closest('.item, tr[data-id]'); if (!b) return;
+    var b = e.target.closest('.item, [data-id]'); if (!b) return;
     var r = data.find(function(x){ return x.id===b.dataset.id; }); if (r) openEdit(r, false);
   });
   $('addBtn').onclick = function(){ openEdit({type:'out', object: $('fObj').value || lastObj, date: Parser.ymd(new Date())}, true); };
@@ -808,14 +829,18 @@ if (typeof module !== 'undefined') module.exports = Parser;
   $('mCsv').onclick = function(){
     var rows = filtered().slice().reverse();
     var q = function(s){ s = String(s==null?'':s); return /[;"\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; };
-    var lines = ['Дата;Объект;Тип;Название;Кому / от кого;Доход;Расход'];
-    var ti=0, to=0;
-    rows.forEach(function(r){
-      if (r.type==='in') ti+=r.amount; else to+=r.amount;
-      lines.push([fmtDate(r.date), r.object, r.type==='in'?'Доход':'Расход', r.title, r.who, r.type==='in'?r.amount:'', r.type==='out'?r.amount:''].map(q).join(';'));
-    });
-    lines.push(';;;;Итого;'+ti+';'+to);
-    lines.push(';;;;Остаток;'+(ti-to)+';');
+    var ins = rows.filter(function(r){ return r.type==='in'; }), outs = rows.filter(function(r){ return r.type==='out'; });
+    var tin = 0, tout = 0; ins.forEach(function(r){ tin+=r.amount; }); outs.forEach(function(r){ tout+=r.amount; });
+    var lines = ['Доходы;Сумма;Дата;От кого;;Расходы;Сумма;Дата;Кому;;Остаток'];
+    var spent = 0;
+    for (var i=0;i<Math.max(ins.length,outs.length);i++){
+      var a = ins[i], b = outs[i]; if (b) spent += b.amount;
+      lines.push([a?a.title+(a.object&&!$('fObj').value?' ('+a.object+')':''):'', a?a.amount:'', a?fmtDate(a.date):'', a?a.who:'', '',
+                  b?b.title+(b.object&&!$('fObj').value?' ('+b.object+')':''):'', b?b.amount:'', b?fmtDate(b.date):'', b?b.who:'', '',
+                  (b||i===0)?tin-spent:''].map(q).join(';'));
+    }
+    lines.push('');
+    lines.push(['Всего доходов', tin, '', '', '', 'Всего расходов', tout, '', '', '', tin-tout].map(q).join(';'));
     deliver(new Blob(['﻿'+lines.join('\r\n')], {type:'text/csv;charset=utf-8'}), 'uchet-'+Parser.ymd(new Date())+'.csv');
   };
   $('mBackup').onclick = function(){
