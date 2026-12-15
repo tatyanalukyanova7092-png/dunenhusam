@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#14213d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Учёт">
+<title>Учёт ремонта</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2314213d'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='%23fca311' font-family='Arial' font-weight='bold'%3E%E2%82%BD%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#f2f4f7; --card:#fff; --ink:#14213d; --muted:#5b6475; --line:#dde2ea;
+    --in:#11804a; --in-bg:#e3f5ea; --out:#c62828; --out-bg:#fde8e8;
+    --accent:#fca311; --brand:#14213d; --r:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{font-size:19px}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.35;padding-bottom:40px}
+  .wrap{max-width:720px;margin:0 auto;padding:12px 12px 0}
+  header{background:var(--brand);color:#fff;padding:14px 16px calc(14px);padding-top:calc(14px + env(safe-area-inset-top))}
+  header .wrap{padding:0;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  h1{font-size:1.25rem;margin:0}
+  .menu-btn{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:12px;font-size:1rem;padding:10px 14px}
+  .card{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(20,33,61,.08)}
+  h2{font-size:1.05rem;margin:0 0 10px}
+  button{font:inherit;cursor:pointer}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:14px 18px;font-size:1rem;font-weight:600;min-height:54px}
+  .btn-main{background:var(--brand);color:#fff}
+  .btn-light{background:#e8ecf3;color:var(--ink)}
+  .btn-ok{background:var(--in);color:#fff}
+  .btn-danger{background:var(--out-bg);color:var(--out)}
+  .btn-wide{width:100%}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+
+  /* Итоги */
+  .totals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tot{border-radius:14px;padding:12px}
+  .tot small{display:block;font-size:.82rem;color:var(--muted)}
+  .tot b{font-size:1.25rem;white-space:nowrap}
+  .tot.in{background:var(--in-bg)} .tot.in b{color:var(--in)}
+  .tot.out{background:var(--out-bg)} .tot.out b{color:var(--out)}
+  .tot.bal{grid-column:1/-1;background:#eef1f6}
+  .tot.bal b{font-size:1.6rem}
+
+  /* Голос */
+  .voice{background:linear-gradient(160deg,#14213d,#24365f);color:#fff;text-align:center}
+  .voice h2{color:#fff}
+  .mic{width:120px;height:120px;border-radius:50%;border:0;background:var(--accent);color:#14213d;margin:6px auto 10px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  .mic svg{width:56px;height:56px}
+  .mic.on{background:#ff4d4d;color:#fff;animation:pulse 1.2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,77,77,.6)}100%{box-shadow:0 0 0 26px rgba(255,77,77,0)}}
+  .voice .status{min-height:1.4em;font-size:1rem}
+  .voice .heard{min-height:1.4em;font-size:1.05rem;font-style:italic;opacity:.95;margin:6px 0}
+  .voice .hint{font-size:.82rem;opacity:.75;margin-top:6px}
+  .typebox{display:flex;gap:8px;margin-top:10px}
+  .typebox input{flex:1;min-width:0}
+  .typebox .btn{background:var(--accent);color:#14213d;min-height:54px;padding:0 16px}
+
+  /* Поля */
+  label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+  input,select{width:100%;font:inherit;font-size:1.05rem;padding:13px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);min-height:54px}
+  input:focus,select:focus{outline:none;border-color:var(--brand)}
+  .typesw{display:flex;gap:10px}
+  .typesw button{flex:1;border:2px solid var(--line);background:#fff;border-radius:14px;padding:14px;font-size:1.05rem;font-weight:700;min-height:56px;color:var(--muted)}
+  .typesw button.sel-out{border-color:var(--out);background:var(--out-bg);color:var(--out)}
+  .typesw button.sel-in{border-color:var(--in);background:var(--in-bg);color:var(--in)}
+
+  /* Фильтры */
+  .filters .row{flex-wrap:wrap}
+  .filters .row>*{min-width:140px}
+  #customRange{display:none}
+
+  /* Список */
+  .list{display:flex;flex-direction:column;gap:8px}
+  .item{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:#f8f9fb;border:1px solid var(--line);text-align:left;width:100%;color:inherit}
+  .item .main{flex:1;min-width:0}
+  .item .t{font-weight:700;font-size:1rem;overflow-wrap:anywhere}
+  .item .s{font-size:.82rem;color:var(--muted);overflow-wrap:anywhere}
+  .item .sum{font-weight:800;font-size:1.05rem;white-space:nowrap}
+  .item.in .sum{color:var(--in)} .item.out .sum{color:var(--out)}
+  .empty{color:var(--muted);text-align:center;padding:16px}
+  .day{font-size:.82rem;color:var(--muted);font-weight:700;margin:8px 2px 0}
+  .objs{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .obj{display:flex;justify-content:space-between;gap:8px;font-size:.92rem;padding:8px 10px;border-radius:10px;background:#f6f7fa}
+  .obj b.neg{color:var(--out)} .obj b.pos{color:var(--in)}
+
+  /* Окно */
+  .sheet-bg{position:fixed;inset:0;background:rgba(10,15,30,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+  .sheet-bg.open{display:flex}
+  .sheet{background:#fff;width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .sheet h2{font-size:1.2rem}
+  .sheet .said{background:#f2f4f7;border-radius:12px;padding:10px 12px;font-style:italic;color:var(--muted);font-size:.95rem}
+  .sheet .actions{display:flex;gap:10px;margin-top:16px}
+  .sheet .actions .btn{flex:1}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14213d;color:#fff;padding:14px 20px;border-radius:14px;font-size:1rem;z-index:30;display:none;max-width:90vw;text-align:center}
+  .menu-list{display:flex;flex-direction:column;gap:10px}
+  .note{font-size:.85rem;color:var(--muted)}
+  input[type=file]{display:none}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Учёт ремонта</h1><button class="menu-btn" id="menuBtn">Меню</button></div></header>
+
+<div class="wrap">
+
+  <!-- Голосовая плашка -->
+  <section class="card voice">
+    <h2>Скажите голосом</h2>
+    <button class="mic" id="micBtn" aria-label="Микрофон">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+    </button>
+    <div class="status" id="micStatus">Нажмите и говорите</div>
+    <div class="heard" id="heard"></div>
+    <div class="hint">Например: «Отдал Саше 15 тысяч за плитку на Ленина 12» или «Получил от заказчика 200 тысяч аванс»</div>
+    <div class="typebox">
+      <input id="phrase" placeholder="или напишите фразу" autocomplete="off">
+      <button class="btn" id="parseBtn">OK</button>
+    </div>
+  </section>
+
+  <!-- Итоги -->
+  <section class="card">
+    <h2 id="totTitle">Итого</h2>
+    <div class="totals">
+      <div class="tot in"><small>Доходы</small><b id="tIn">0 ₽</b></div>
+      <div class="tot out"><small>Расходы</small><b id="tOut">0 ₽</b></div>
+      <div class="tot bal"><small>Остаток (доходы минус расходы)</small><b id="tBal">0 ₽</b></div>
+    </div>
+    <div class="objs" id="objTotals"></div>
+  </section>
+
+  <!-- Фильтры -->
+  <section class="card filters">
+    <div class="row">
+      <div><label for="fObj">Объект</label><select id="fObj"></select></div>
+      <div><label for="fPeriod">Период</label>
+        <select id="fPeriod">
+          <option value="all">Всё время</option>
+          <option value="month">Этот месяц</option>
+          <option value="prev">Прошлый месяц</option>
+          <option value="week">Последние 7 дней</option>
+          <option value="custom">Выбрать даты</option>
+        </select></div>
+    </div>
+    <div class="row" id="customRange">
+      <div><label for="fFrom">С</label><input type="date" id="fFrom"></div>
+      <div><label for="fTo">По</label><input type="date" id="fTo"></div>
+    </div>
+    <label for="fSearch">Поиск</label>
+    <input id="fSearch" placeholder="имя, название…" autocomplete="off">
+  </section>
+
+  <button class="btn btn-main btn-wide" id="addBtn" style="margin-bottom:12px">+ Добавить вручную</button>
+
+  <!-- Операции -->
+  <section class="card">
+    <h2>Операции</h2>
+    <div class="list" id="list"></div>
+  </section>
+</div>
+
+<!-- Окно записи -->
+<div class="sheet-bg" id="editBg">
+  <div class="sheet">
+    <h2 id="editTitle">Проверьте запись</h2>
+    <div class="said" id="editSaid" style="display:none"></div>
+    <label>Тип</label>
+    <div class="typesw">
+      <button type="button" id="swOut">− Расход</button>
+      <button type="button" id="swIn">+ Доход</button>
+    </div>
+    <label for="eAmount">Сумма, ₽</label>
+    <input id="eAmount" inputmode="numeric" autocomplete="off">
+    <label for="eWho" id="eWhoLbl">Кому</label>
+    <input id="eWho" list="whoList" autocomplete="off">
+    <label for="eTitle">За что (название)</label>
+    <input id="eTitle" autocomplete="off">
+    <label for="eObj">Объект (квартира / адрес)</label>
+    <input id="eObj" list="objList" autocomplete="off">
+    <label for="eDate">Дата</label>
+    <input type="date" id="eDate">
+    <div class="actions">
+      <button class="btn btn-light" id="eCancel">Отмена</button>
+      <button class="btn btn-ok" id="eSave">Сохранить</button>
+    </div>
+    <button class="btn btn-danger btn-wide" id="eDel" style="margin-top:10px;display:none">Удалить запись</button>
+  </div>
+</div>
+
+<!-- Меню -->
+<div class="sheet-bg" id="menuBg">
+  <div class="sheet">
+    <h2>Меню</h2>
+    <div class="menu-list">
+      <button class="btn btn-main" id="mCsv">Скачать таблицу для Excel</button>
+      <button class="btn btn-light" id="mBackup">Сохранить резервную копию</button>
+      <button class="btn btn-light" id="mRestore">Восстановить из копии</button>
+      <p class="note">Все записи хранятся только в этом телефоне, в этом браузере. Раз в неделю делайте резервную копию и отправляйте её себе в WhatsApp или Telegram. Если очистить данные браузера без копии, записи пропадут.</p>
+      <button class="btn btn-light" id="mClose">Закрыть</button>
+    </div>
+    <input type="file" id="restoreFile" accept=".json,application/json">
+  </div>
+</div>
+
+<datalist id="objList"></datalist>
+<datalist id="whoList"></datalist>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===================== PARSER START =====================
+// Разбор фразы вида «Отдал Саше 15 тысяч за плитку на Ленина 12».
+// Работает без интернета и без ИИ: только правила.
+var Parser = (function(){
+  var NUM = {
+    'ноль':0,'один':1,'одна':1,'одну':1,'одного':1,'два':2,'две':2,'три':3,'четыре':4,'пять':5,'шесть':6,'семь':7,'восемь':8,'девять':9,
+    'десять':10,'одиннадцать':11,'двенадцать':12,'тринадцать':13,'четырнадцать':14,'пятнадцать':15,'шестнадцать':16,'семнадцать':17,'восемнадцать':18,'девятнадцать':19,
+    'двадцать':20,'тридцать':30,'сорок':40,'пятьдесят':50,'шестьдесят':60,'семьдесят':70,'восемьдесят':80,'девяносто':90,
+    'сто':100,'двести':200,'триста':300,'четыреста':400,'пятьсот':500,'шестьсот':600,'семьсот':700,'восемьсот':800,'девятьсот':900,
+    'полторы':1.5,'полтора':1.5,'пол':0.5
+  };
+  var MULT = {
+    'тысяча':1e3,'тысячи':1e3,'тысяч':1e3,'тысячу':1e3,'тысячей':1e3,'тыс':1e3,'тыщ':1e3,'тыщи':1e3,'тыща':1e3,'тыщу':1e3,'т':1e3,'к':1e3,'k':1e3,
+    'косарь':1e3,'косаря':1e3,'косарей':1e3,'штук':1e3,'штука':1e3,'штуки':1e3,'штуку':1e3,
+    'миллион':1e6,'миллиона':1e6,'миллионов':1e6,'млн':1e6,'лям':1e6,'ляма':1e6,'лямов':1e6
+  };
+  var RUB = /^(руб|рубль|рубля|рублей|р|₽|rub)$/;
+  var MONTHS = {'января':0,'февраля':1,'марта':2,'апреля':3,'мая':4,'июня':5,'июля':6,'августа':7,'сентября':8,'октября':9,'ноября':10,'декабря':11};
+
+  var INCOME = [
+    /(^| )(получил|получила|получили|принял|приняла|приняли|пришл[оиа]|пришел|поступил[оиа]?|поступление|заработал|доход|предоплат\S*|выручк\S*|вернули)( |$)/,
+    /(заказчи\S*|клиент\S*|хозя\S+|владел\S+) (\S+ ){0,2}(заплатил\S*|оплатил\S*|отдал\S*|дал[аи]?|перевел\S*|перечислил\S*|скинул\S*|передал\S*|внес\S*)/,
+    /(заплатил\S*|оплатил\S*|отдал\S*|дал[аи]?|перевел\S*|перечислил\S*|скинул\S*|передал\S*|вернул\S*) мне( |$)/,
+    /(^| )мне (заплатил\S*|оплатил\S*|отдал\S*|дал[аи]?|перевел\S*|перечислил\S*|скинул\S*|передал\S*|вернул\S*)/,
+    /(^| )(от|у) (заказчи\S*|клиент\S*|хозя\S+)/,
+    /(^| )аванс от /
+  ];
+  var EXPENSE = /(^| )(отдал\S*|дал[аи]?|заплатил\S*|оплатил\S*|купил\S*|закупил\S*|потратил\S*|перевел\S*|перечислил\S*|скинул\S*|выдал\S*|передал\S*|расход\S*|взял\S*|заказал\S*|заправил\S*|одолжил\S*)( |$)/;
+  var PAY_VERB = /^(отдал|отдала|отдали|дал|дала|дали|заплатил|заплатила|заплатили|оплатил|оплатила|перевел|перевела|перевели|перечислил|скинул|скинула|выдал|выдала|передал|передала|одолжил|вернул)$/;
+  var BUY_VERB = /^(купил|купила|купили|закупил|закупила|заказал|взял|взяла|потратил|потратила)$/;
+  var VERB_ANY = /^(отдал|отдала|отдали|дал|дала|дали|заплатил|заплатила|заплатили|оплатил|оплатила|оплатили|перевел|перевела|перевели|перечислил|перечислила|скинул|скинула|скинули|выдал|выдала|передал|передала|передали|одолжил|вернул|вернули|купил|купила|купили|закупил|закупила|заказал|взял|взяла|потратил|потратила|получил|получила|получили|принял|приняла|приняли|пришло|пришли|пришла|пришел|поступило|поступили|поступила|заработал|внес|внесла|внесли)$/;
+  var STOP = /^(я|мне|мы|нам|он|она|они|за|на|в|во|по|у|от|для|и|а|с|со|к|ко|о|об|из|это|вот|еще|ещё|сегодня|вчера|позавчера|уже|всего|итого|сумма|сумму|суммой|рублей|рубля|рубль|наличными|наличкой|налом|картой|переводом|было|был|была|там|тут|себе|ему|ей|им|их|его|её|ее|так|ну|короче|значит|деньги|денег)$/;
+  var PROF = /^(электрик|плиточник|сантехник|маляр|штукатур|прораб|бригадир|рабоч|мастер|водител|грузчик|сварщик|плотник|столяр|кровельщик|бригад|помощник|дизайнер|поставщик|магазин|заказчи|клиент|хозя)/;
+  var OBJ_WORD = /^(объект|объекте|объекту|объекта|квартир[аеуы]|квартиру|адрес|адресу|доме|дом|дому)$/;
+
+  function cap(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function isCap(s){ return /^[А-ЯЁA-Z]/.test(s); }
+
+  // Простое приведение имени/слова к начальной форме. Не идеально: запись всё равно можно поправить.
+  function toNom(w, ctx){
+    var l = w.toLowerCase(), r = l;
+    if (ctx === 'dat'){
+      if (/ии$/.test(l)) r = l.replace(/ии$/, 'ия');
+      else if (/ие$/.test(l)) r = l.replace(/ие$/, 'ия');
+      else if (/[аеиоу]ю$/.test(l)) r = l.replace(/ю$/, 'й');
+      else if (/[^аеиоуыэюяь]ю$/.test(l)) r = l.replace(/ю$/, 'ь');
+      else if (/[^аеиоуыэюяь]у$/.test(l)) r = l.replace(/у$/, '');
+      else if (/[^аеиоуыэюяь]е$/.test(l)) r = l.replace(/е$/, 'а');
+      else if (/ам$/.test(l) && l.length > 5) r = l.replace(/ам$/, 'ы');
+      else if (/им$/.test(l)) r = l.replace(/им$/, 'ие');
+    } else if (ctx === 'gen'){
+      if (/ии$/.test(l)) r = l.replace(/ии$/, 'ия');
+      else if (/[аеиоу]я$/.test(l)) r = l.replace(/я$/, 'й');
+      else if (/[^аеиоуыэюяь]я$/.test(l)) r = l.replace(/я$/, 'ь');
+      else if (/[жшчщкгх]и$/.test(l)) r = l.replace(/и$/, 'а');
+      else if (/[^аеиоуыэюяь]ы$/.test(l)) r = l.replace(/ы$/, 'а');
+      else if (/[^аеиоуыэюяь]а$/.test(l)) r = l.replace(/а$/, '');
+      else if (/ов$/.test(l) && l.length > 5) r = l.replace(/ов$/, 'ы');
+    } else if (ctx === 'acc'){
+      if (/[^аеиоуыэюяь]у$/.test(l) && l.length > 3) r = l.replace(/у$/, 'а');
+      else if (/ю$/.test(l) && l.length > 3) r = l.replace(/ю$/, 'я');
+    }
+    return isCap(w) ? cap(r) : r;
+  }
+
+  function prep(text){
+    var t = ' ' + text + ' ';
+    t = t.replace(/ё/g,'е').replace(/Ё/g,'Е');
+    t = t.replace(/(\d)[.,  ](\d{3})(?!\d)/g, '$1$2');
+    t = t.replace(/(\d)[.,  ](\d{3})(?!\d)/g, '$1$2');
+    t = t.replace(/(\d),(\d)/g, '$1.$2');
+    t = t.replace(/(\d)(тыс\S*|тыщ\S*|т|к|k|млн|руб\S*|р|₽)(?=[\s.,!?]|$)/gi, '$1 $2');
+    t = t.replace(/(\d)\s*₽/g, '$1 ₽');
+    t = t.replace(/[«»"!?;:()]/g, ' ').replace(/,/g, ' ');
+    t = t.replace(/(\D)\.(?!\d)/g, '$1 ').replace(/\.(\s|$)/g, ' ');
+    t = t.replace(/(^|\s)пол(миллиона|тысячи)/gi, '$1пол $2');
+    t = t.replace(/\s+-\s+/g, ' ');
+    return t.trim().split(/\s+/).filter(Boolean);
+  }
+
+  function ymd(d){ var m = d.getMonth()+1, dd = d.getDate(); return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd; }
+
+  function parse(text, opts){
+    opts = opts || {};
+    var now = opts.today ? new Date(opts.today + 'T12:00:00') : new Date();
+    var objects = opts.objects || [];
+    var orig = prep(text);
+    var low = orig.map(function(w){ return w.toLowerCase(); });
+    var used = low.map(function(){ return false; });
+    var res = { type:'out', amount:0, who:'', title:'', object:'', date: ymd(now), raw:text };
+
+    // 1. Дата
+    for (var i=0;i<low.length;i++){
+      if (low[i]==='вчера'){ var d=new Date(now); d.setDate(d.getDate()-1); res.date=ymd(d); used[i]=true; }
+      else if (low[i]==='позавчера'){ var d2=new Date(now); d2.setDate(d2.getDate()-2); res.date=ymd(d2); used[i]=true; }
+      else if (low[i]==='сегодня'){ used[i]=true; }
+      else if (/^\d{1,2}$/.test(low[i]) && MONTHS.hasOwnProperty(low[i+1])){
+        var dm = new Date(now.getFullYear(), MONTHS[low[i+1]], +low[i], 12);
+        if (dm > now) dm.setFullYear(dm.getFullYear()-1);
+        res.date = ymd(dm); used[i]=used[i+1]=true;
+      }
+    }
+
+    // 2. Объект: сначала ищем уже известные объекты
+    var joined = ' ' + low.join(' ') + ' ';
+    var best = '';
+    objects.forEach(function(o){
+      var ol = o.toLowerCase().replace(/ё/g,'е').trim();
+      if (!ol) return;
+      var words = ol.split(/\s+/);
+      var stem = words[0].length > 5 ? words[0].slice(0, words[0].length-2) : words[0];
+      var hit = joined.indexOf(' '+ol+' ') >= 0;
+      if (!hit && stem.length >= 4){
+        var rest = words.slice(1).join(' ');
+        hit = new RegExp(' '+stem.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\S* '+(rest ? rest.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' ' : '')).test(joined);
+      }
+      if (hit && ol.length > best.length) best = o;
+    });
+    var fuzzy = '';
+    if (!best){
+      // «на Победы» → уже известный объект «Победы 5»
+      objects.forEach(function(o){
+        var w0 = o.toLowerCase().replace(/ё/g,'е').trim().split(/\s+/)[0];
+        if (fuzzy || !w0 || w0.length < 4 || /^\d/.test(w0) || OBJ_WORD.test(w0)) return;
+        var st0 = w0.length > 5 ? w0.slice(0, w0.length-2) : w0;
+        if (low.some(function(x){ return x.indexOf(st0)===0; })) fuzzy = o;
+      });
+    }
+    if (best){
+      res.object = best;
+      // помечаем слова объекта как использованные
+      var bw = best.toLowerCase().replace(/ё/g,'е').split(/\s+/);
+      for (var j=0;j<low.length;j++){
+        var ok = true;
+        for (var k=0;k<bw.length;k++){
+          var a = low[j+k], b = bw[k];
+          if (!a){ ok=false; break; }
+          var st = b.length > 5 ? b.slice(0,b.length-2) : b;
+          if (!(a===b || (st.length>=4 && a.indexOf(st)===0))){ ok=false; break; }
+        }
+        if (ok){
+          for (k=0;k<bw.length;k++) used[j+k]=true;
+          if (j>0 && /^(на|по|в)$/.test(low[j-1])) used[j-1]=true;
+          if (j>0 && OBJ_WORD.test(low[j-1])){ used[j-1]=true; if (j>1 && /^(на|по|в)$/.test(low[j-2])) used[j-2]=true; }
+          break;
+        }
+      }
+    } else if (fuzzy){
+      res.object = fuzzy;
+      var fw = fuzzy.toLowerCase().replace(/ё/g,'е').split(/\s+/)[0], fst = fw.length>5 ? fw.slice(0,fw.length-2) : fw;
+      for (var j0=0;j0<low.length;j0++) if (low[j0].indexOf(fst)===0){
+        used[j0]=true;
+        if (j0>0 && /^(на|по|в)$/.test(low[j0-1])) used[j0-1]=true;
+        if (j0>0 && OBJ_WORD.test(low[j0-1])){ used[j0-1]=true; if (j0>1 && /^(на|по|в)$/.test(low[j0-2])) used[j0-2]=true; }
+        if (/^\d+$/.test(low[j0+1]||'') && !MULT[low[j0+2]] && !RUB.test(low[j0+2]||'') && +low[j0+1] < 1000) used[j0+1]=true;
+        break;
+      }
+    } else {
+      // «на объекте Ленина 12», «квартира на Победы 5», «на Ленина 12»
+      for (var p=0;p<low.length;p++){
+        var start = -1;
+        if (OBJ_WORD.test(low[p]) && low[p+1]){
+          start = p+1;
+          if (/^(на|по|в)$/.test(low[start]) && low[start+1]) start++;
+        } else if (/^(на|по)$/.test(low[p]) && orig[p+1] && isCap(orig[p+1]) && /^\d+[а-я]?$/.test(low[p+2]||'')){
+          start = p+1;
+        }
+        if (start < 0) continue;
+        var end = start, parts = [];
+        while (end < low.length && parts.length < 4){
+          var wl = low[end];
+          if (/^(за|от|у|для|отдал|получил|купил|заплатил|вчера|сегодня)$/.test(wl) || MULT[wl] || RUB.test(wl)) break;
+          if (/^\d/.test(wl)){
+            if (MULT[low[end+1]] || RUB.test(low[end+1]||'') || +wl > 999) break;
+            parts.push(orig[end]); end++; break; // номер дома/квартиры
+          }
+          if (parts.length && !isCap(orig[end]) && !/^(улица|ул|проспект|пр|дом|д|кв|квартира)$/.test(wl)) break;
+          parts.push(orig[end]); end++;
+        }
+        if (parts.length){
+          res.object = parts.map(function(w,ix){ return ix===0 ? cap(w) : w; }).join(' ');
+          for (var q=p; q<end; q++) used[q]=true;
+          if (p>0 && /^(на|по|в)$/.test(low[p-1]) && OBJ_WORD.test(low[p])) used[p-1]=true;
+          break;
+        }
+      }
+    }
+
+    // 3. Сумма
+    var groups = [], g = null;
+    function close(){ if (g){ g.value = g.total + g.part; if (g.value>0) groups.push(g); g = null; } }
+    for (var n=0;n<low.length;n++){
+      if (used[n]){ close(); continue; }
+      var w = low[n];
+      var isDig = /^\d+(\.\d+)?$/.test(w);
+      if (isDig || NUM.hasOwnProperty(w)){
+        var v = isDig ? parseFloat(w) : NUM[w];
+        if (w==='пол' && !MULT[low[n+1]]){ close(); continue; }
+        if (!g) g = {start:n,end:n,total:0,part:0,strong:false,lastMult:Infinity,digits:false};
+        else if (isDig && g.digits && g.part){ close(); g = {start:n,end:n,total:0,part:0,strong:false,lastMult:Infinity,digits:false}; }
+        g.part += v; g.end = n; if (isDig) g.digits = true;
+        if (n>0 && low[n-1]==='за') g.strong = true;
+        continue;
+      }
+      if (MULT[w] && (g || /^(тысяч|тысячу|тыщу|миллион|лям|косар)/.test(w))){
+        // «тысяча» без числа = 1000; «т/к/штук» только после числа
+        if (!g){ if (/^(т|к|k|штук|штука|штуки|штуку)$/.test(w)) continue; g = {start:n,end:n,total:0,part:0,strong:false,lastMult:Infinity,digits:false}; }
+        var m = MULT[w];
+        if (m >= g.lastMult){ g.total = (g.total + (g.part||1)) * m; }
+        else { g.total += (g.part||1) * m; }
+        g.lastMult = m; g.part = 0; g.end = n; g.strong = true; g.digits = false;
+        continue;
+      }
+      if (RUB.test(w) && g){ g.end = n; g.strong = true; close(); continue; }
+      close();
+    }
+    close();
+    if (groups.length){
+      groups.sort(function(a,b){ return (b.strong - a.strong) || (b.value - a.value); });
+      var G = groups[0];
+      res.amount = Math.round(G.value);
+      for (var u=G.start; u<=G.end; u++) used[u]=true;
+      if (G.end+1<low.length && RUB.test(low[G.end+1])) used[G.end+1]=true;
+      if (G.start>0 && low[G.start-1]==='за') used[G.start-1]=true;
+      if (G.start>0 && /^(сумма|сумму|на)$/.test(low[G.start-1]) && !(low[G.start-1]==='на' && !groups[0].strong)) used[G.start-1]=true;
+    }
+    // мелкие числа вне суммы (например «10 мешков») оставляем для названия
+
+    // 4. Доход или расход
+    var j2 = ' ' + low.join(' ') + ' ';
+    var isIncome = INCOME.some(function(re){ return re.test(j2); });
+    res.type = isIncome ? 'in' : 'out';
+
+    // 5. Кому / от кого
+    function takeName(idx, ctx){
+      var parts = [], ix = idx;
+      while (ix < low.length && parts.length < 2){
+        var wl = low[ix];
+        if (used[ix] || STOP.test(wl) || /^\d/.test(wl) || NUM.hasOwnProperty(wl) || MULT[wl] || VERB_ANY.test(wl)) break;
+        if (parts.length===1 && !(isCap(orig[ix]) || PROF.test(wl))) break;
+        if (parts.length===0 && !isCap(orig[ix]) && !PROF.test(wl)){
+          // слово с маленькой буквы берём как имя только по окончанию: «саше», «лене», «от саши»
+          if (!((ctx==='dat' && /[^аеиоуыэюяь]е$/.test(wl)) || (ctx==='gen' && /[^аеиоуыэюяь][аиы]$/.test(wl)))) break;
+        }
+        parts.push(ix); ix++;
+      }
+      if (!parts.length) return '';
+      parts.forEach(function(p){ used[p]=true; });
+      return cap(parts.map(function(p){ return toNom(orig[p], ctx); }).join(' '));
+    }
+    var who = '';
+    if (res.type==='in'){
+      for (var a1=0;a1<low.length && !who;a1++){
+        if ((low[a1]==='от' || low[a1]==='у') && !used[a1]){ var w1 = takeName(a1+1,'gen'); if (w1){ who=w1; used[a1]=true; } }
+      }
+      if (!who){
+        // «Заказчик заплатил», «Руслан перевел мне»
+        for (var a2=0;a2<low.length && !who;a2++){
+          if (VERB_ANY.test(low[a2]) && a2>0 && !used[a2-1] && (isCap(orig[a2-1]) || PROF.test(low[a2-1])) && !STOP.test(low[a2-1])){
+            who = cap(toNom(orig[a2-1], 'nom')); used[a2-1]=true;
+          }
+        }
+      }
+    } else {
+      for (var b1=0;b1<low.length && !who;b1++){
+        if (PAY_VERB.test(low[b1])){ var w2 = takeName(b1+1,'dat'); if (w2) who=w2; }
+      }
+      for (var b2=0;b2<low.length && !who;b2++){
+        if (BUY_VERB.test(low[b2])){
+          for (var b3=b2+1;b3<low.length;b3++){
+            if (low[b3]==='у' && !used[b3]){ var w3=takeName(b3+1,'gen'); if (w3){ who=w3; used[b3]=true; } break; }
+            if (low[b3]==='в' && !used[b3] && orig[b3+1] && isCap(orig[b3+1])){ var w4=takeName(b3+1,'nom'); if (w4){ who=w4; used[b3]=true; } break; }
+          }
+        }
+      }
+      if (!who){
+        for (var b4=0;b4<low.length && !who;b4++){
+          if (/^(у|для)$/.test(low[b4]) && !used[b4] && orig[b4+1] && (isCap(orig[b4+1]) || PROF.test(low[b4+1]))){ var w5=takeName(b4+1,'gen'); if (w5){ who=w5; used[b4]=true; } }
+        }
+      }
+    }
+    res.who = who;
+
+    // 6. Название: сначала «за ...», иначе оставшиеся слова
+    var title = [];
+    for (var z=0;z<low.length;z++){
+      if (low[z]==='за' && !used[z]){
+        var zz = z+1, tw = [];
+        while (zz<low.length && !used[zz] && !/^(от|у|для|вчера|сегодня|мне|я)$/.test(low[zz]) && !VERB_ANY.test(low[zz])){
+          if (low[zz]==='на' && (used[zz+1] || zz+1>=low.length)) break;
+          tw.push(zz); zz++;
+        }
+        if (tw.length){
+          used[z]=true;
+          tw.forEach(function(t){ used[t]=true; });
+          title = tw.map(function(t){ return /^(и|с|на|для|в|по)$/.test(low[t]) || /^\d/.test(low[t]) ? orig[t] : toNom(orig[t].toLowerCase(),'acc'); });
+          break;
+        }
+      }
+    }
+    if (!title.length){
+      for (var y=0;y<low.length;y++){
+        if (used[y] || VERB_ANY.test(low[y])) continue;
+        if (STOP.test(low[y]) && !(title.length && /^\d/.test(low[y+1]||'') )) continue;
+        title.push(/^[а-я]/.test(orig[y]) ? toNom(orig[y],'acc') : orig[y]);
+      }
+      // убираем висящие предлоги по краям
+      while (title.length && STOP.test(title[title.length-1].toLowerCase())) title.pop();
+      while (title.length && STOP.test(title[0].toLowerCase())) title.shift();
+    }
+    res.title = cap(title.join(' '));
+    if (!res.title) res.title = res.type==='in' ? (/заказчи/.test(j2) ? 'Оплата от заказчика' : 'Поступление') : (res.who ? 'Оплата' : 'Расход');
+    if (res.type==='in' && !res.who && /заказчи/.test(j2)) res.who = 'Заказчик';
+    return res;
+  }
+  return { parse: parse, ymd: ymd };
+})();
+// ===================== PARSER END =====================
+if (typeof module !== 'undefined') module.exports = Parser;
+</script>
+
+<script>
+(function(){
+  if (typeof document === 'undefined') return;
+  var KEY = 'uchet_remont_v1';
+  var $ = function(id){ return document.getElementById(id); };
+  var data = load();
+  var editing = null;   // запись в окне
+  var lastObj = localStorage.getItem(KEY+'_lastobj') || '';
+
+  function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+  function save(){ localStorage.setItem(KEY, JSON.stringify(data)); }
+  if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch(e){} }
+
+  function money(n){ var s = Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); return (n<0?'−':'') + s + ' ₽'; }
+  function esc(s){ return String(s||'').replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function fmtDate(s){ var p = s.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function toast(msg){ var t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(function(){ t.style.display='none'; }, 2600); }
+  function objects(){ var s = {}; data.forEach(function(r){ if (r.object) s[r.object]=1; }); return Object.keys(s).sort(function(a,b){ return a.localeCompare(b,'ru'); }); }
+  function whos(){ var s = {}; data.forEach(function(r){ if (r.who) s[r.who]=1; }); return Object.keys(s).sort(function(a,b){ return a.localeCompare(b,'ru'); }); }
+
+  // ---------- Фильтры ----------
+  function range(){
+    var p = $('fPeriod').value, now = new Date(), Y=now.getFullYear(), M=now.getMonth();
+    if (p==='month') return [Parser.ymd(new Date(Y,M,1)), Parser.ymd(new Date(Y,M+1,0))];
+    if (p==='prev') return [Parser.ymd(new Date(Y,M-1,1)), Parser.ymd(new Date(Y,M,0))];
+    if (p==='week'){ var d=new Date(); d.setDate(d.getDate()-6); return [Parser.ymd(d), Parser.ymd(now)]; }
+    if (p==='custom') return [$('fFrom').value || '0000-01-01', $('fTo').value || '9999-12-31'];
+    return ['0000-01-01','9999-12-31'];
+  }
+  function filtered(){
+    var o = $('fObj').value, r = range(), q = $('fSearch').value.trim().toLowerCase();
+    return data.filter(function(x){
+      if (o && x.object !== o) return false;
+      if (x.date < r[0] || x.date > r[1]) return false;
+      if (q && (x.title+' '+x.who+' '+x.object).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    }).sort(function(a,b){ return b.date.localeCompare(a.date) || (b.created||0)-(a.created||0); });
+  }
+
+  function render(){
+    // список объектов
+    var objs = objects(), cur = $('fObj').value;
+    $('fObj').innerHTML = '<option value="">Все объекты</option>' + objs.map(function(o){ return '<option'+(o===cur?' selected':'')+'>'+esc(o)+'</option>'; }).join('');
+    if (cur && objs.indexOf(cur)<0) $('fObj').value='';
+    $('objList').innerHTML = objs.map(function(o){ return '<option value="'+esc(o)+'">'; }).join('');
+    $('whoList').innerHTML = whos().map(function(o){ return '<option value="'+esc(o)+'">'; }).join('');
+
+    var rows = filtered(), tin=0, tout=0;
+    rows.forEach(function(r){ if (r.type==='in') tin+=r.amount; else tout+=r.amount; });
+    $('tIn').textContent = money(tin); $('tOut').textContent = money(tout);
+    $('tBal').textContent = money(tin-tout); $('tBal').style.color = tin-tout<0 ? 'var(--out)' : 'var(--ink)';
+    $('totTitle').textContent = 'Итого' + ($('fObj').value ? ': ' + $('fObj').value : '');
+
+    // итоги по объектам
+    var by = {};
+    if (!$('fObj').value){
+      rows.forEach(function(r){ var k=r.object||'Без объекта'; by[k]=by[k]||{i:0,o:0}; if(r.type==='in') by[k].i+=r.amount; else by[k].o+=r.amount; });
+    }
+    var keys = Object.keys(by);
+    $('objTotals').innerHTML = keys.length>1 ? keys.map(function(k){ var b=by[k].i-by[k].o;
+      return '<div class="obj"><span>'+esc(k)+'</span><b class="'+(b<0?'neg':'pos')+'">'+money(b)+'</b></div>'; }).join('') : '';
+
+    // операции
+    if (!rows.length){ $('list').innerHTML = '<div class="empty">'+(data.length?'Ничего не найдено. Измените фильтр.':'Пока нет записей. Нажмите на микрофон и скажите, что отдали или получили.')+'</div>'; return; }
+    var html = '', lastD = '';
+    rows.forEach(function(r){
+      if (r.date!==lastD){ html += '<div class="day">'+fmtDate(r.date)+'</div>'; lastD=r.date; }
+      var sub = [r.who ? (r.type==='in'?'от: ':'кому: ')+r.who : '', r.object].filter(Boolean).join(' · ');
+      html += '<button class="item '+r.type+'" data-id="'+r.id+'"><div class="main"><div class="t">'+esc(r.title)+'</div><div class="s">'+esc(sub)+'</div></div><div class="sum">'+(r.type==='in'?'+':'−')+money(r.amount)+'</div></button>';
+    });
+    $('list').innerHTML = html;
+  }
+
+  // ---------- Окно записи ----------
+  function setType(t){
+    editing.type = t;
+    $('swOut').className = t==='out' ? 'sel-out' : '';
+    $('swIn').className = t==='in' ? 'sel-in' : '';
+    $('eWhoLbl').textContent = t==='in' ? 'От кого' : 'Кому';
+  }
+  function openEdit(rec, isNew, said){
+    editing = JSON.parse(JSON.stringify(rec));
+    editing._new = isNew;
+    $('editTitle').textContent = isNew ? (said ? 'Проверьте запись' : 'Новая запись') : 'Изменить запись';
+    $('editSaid').style.display = said ? 'block' : 'none';
+    $('editSaid').textContent = said ? '«' + said + '»' : '';
+    setType(rec.type || 'out');
+    $('eAmount').value = rec.amount ? String(rec.amount).replace(/\B(?=(\d{3})+(?!\d))/g,' ') : '';
+    $('eWho').value = rec.who || '';
+    $('eTitle').value = rec.title || '';
+    $('eObj').value = rec.object || '';
+    $('eDate').value = rec.date || Parser.ymd(new Date());
+    $('eDel').style.display = isNew ? 'none' : 'flex';
+    $('eDel').textContent = 'Удалить запись'; $('eDel').dataset.armed='';
+    $('editBg').classList.add('open');
+  }
+  function closeEdit(){ $('editBg').classList.remove('open'); editing = null; }
+  $('swOut').onclick = function(){ setType('out'); };
+  $('swIn').onclick = function(){ setType('in'); };
+  $('eCancel').onclick = closeEdit;
+  $('editBg').addEventListener('click', function(e){ if (e.target===this) closeEdit(); });
+  $('eAmount').addEventListener('input', function(){
+    var d = this.value.replace(/\D/g,''); this.value = d.replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+  });
+  $('eSave').onclick = function(){
+    var amt = parseInt($('eAmount').value.replace(/\D/g,''),10) || 0;
+    if (!amt){ toast('Впишите сумму'); $('eAmount').focus(); return; }
+    var r = {
+      id: editing.id || uid(), created: editing.created || Date.now(),
+      type: editing.type, amount: amt,
+      who: $('eWho').value.trim(), title: $('eTitle').value.trim() || (editing.type==='in'?'Поступление':'Расход'),
+      object: $('eObj').value.trim(), date: $('eDate').value || Parser.ymd(new Date())
+    };
+    var i = data.findIndex(function(x){ return x.id===r.id; });
+    if (i>=0) data[i]=r; else data.push(r);
+    if (r.object){ lastObj = r.object; localStorage.setItem(KEY+'_lastobj', lastObj); }
+    save(); closeEdit(); render();
+    toast((r.type==='in'?'Доход ':'Расход ') + money(r.amount) + ' сохранён');
+  };
+  $('eDel').onclick = function(){
+    if (!this.dataset.armed){ this.dataset.armed='1'; this.textContent='Нажмите ещё раз, чтобы удалить'; return; }
+    var id = editing.id;
+    data = data.filter(function(x){ return x.id!==id; });
+    save(); closeEdit(); render(); toast('Запись удалена');
+  };
+  $('list').addEventListener('click', function(e){
+    var b = e.target.closest('.item'); if (!b) return;
+    var r = data.find(function(x){ return x.id===b.dataset.id; }); if (r) openEdit(r, false);
+  });
+  $('addBtn').onclick = function(){ openEdit({type:'out', object: $('fObj').value || lastObj, date: Parser.ymd(new Date())}, true); };
+
+  // ---------- Разбор фразы ----------
+  function handlePhrase(text){
+    text = (text||'').trim(); if (!text) return;
+    var r = Parser.parse(text, { objects: objects() });
+    if (!r.object) r.object = $('fObj').value || lastObj;
+    openEdit(r, true, text);
+  }
+  $('parseBtn').onclick = function(){ handlePhrase($('phrase').value); $('phrase').value=''; };
+  $('phrase').addEventListener('keydown', function(e){ if (e.key==='Enter'){ e.preventDefault(); $('parseBtn').click(); } });
+
+  // ---------- Голос (бесплатно, встроен в браузер) ----------
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, listening = false, finalText = '';
+  if (!SR){
+    $('micBtn').style.opacity = .45;
+    $('micStatus').textContent = 'Этот браузер не умеет слушать. Откройте в Chrome (Android) или Safari (iPhone), либо нажмите микрофон на клавиатуре в поле ниже.';
+  }
+  $('micBtn').onclick = function(){
+    if (!SR){ $('phrase').focus(); return; }
+    if (listening){ rec.stop(); return; }
+    rec = new SR(); rec.lang = 'ru-RU'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    finalText = '';
+    rec.onstart = function(){ listening = true; $('micBtn').classList.add('on'); $('micStatus').textContent = 'Слушаю… говорите'; $('heard').textContent=''; };
+    rec.onresult = function(e){
+      var interim = ''; finalText = '';
+      for (var i=0;i<e.results.length;i++){ if (e.results[i].isFinal) finalText += e.results[i][0].transcript; else interim += e.results[i][0].transcript; }
+      $('heard').textContent = finalText || interim;
+      if (!finalText) finalText = interim;
+    };
+    rec.onerror = function(e){
+      var m = {'not-allowed':'Разрешите доступ к микрофону в настройках браузера','service-not-allowed':'Разрешите доступ к микрофону в настройках браузера','no-speech':'Ничего не услышал. Нажмите и скажите ещё раз','network':'Нет интернета: голос не распознать. Напишите фразу ниже','audio-capture':'Микрофон не найден'}[e.error];
+      $('micStatus').textContent = m || ('Ошибка: ' + e.error);
+    };
+    rec.onend = function(){
+      listening = false; $('micBtn').classList.remove('on');
+      if (finalText.trim()){ $('micStatus').textContent = 'Нажмите и говорите'; handlePhrase(finalText); }
+      else if ($('micStatus').textContent.indexOf('Слушаю')===0) $('micStatus').textContent = 'Ничего не услышал. Нажмите и скажите ещё раз';
+    };
+    try { rec.start(); } catch(err){ $('micStatus').textContent = 'Не удалось включить микрофон'; }
+  };
+
+  // ---------- Фильтры ----------
+  ['fObj','fFrom','fTo'].forEach(function(id){ $(id).addEventListener('change', render); });
+  $('fSearch').addEventListener('input', render);
+  $('fPeriod').addEventListener('change', function(){ $('customRange').style.display = this.value==='custom' ? 'flex' : 'none'; render(); });
+
+  // ---------- Меню: экспорт, копия ----------
+  $('menuBtn').onclick = function(){ $('menuBg').classList.add('open'); };
+  $('mClose').onclick = function(){ $('menuBg').classList.remove('open'); };
+  $('menuBg').addEventListener('click', function(e){ if (e.target===this) this.classList.remove('open'); });
+
+  function deliver(blob, name){
+    var file = null;
+    try { file = new File([blob], name, {type: blob.type}); } catch(e){}
+    if (file && navigator.canShare && navigator.canShare({files:[file]})){
+      navigator.share({files:[file], title:name}).catch(function(){ download(blob,name); });
+    } else download(blob, name);
+  }
+  function download(blob, name){
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  $('mCsv').onclick = function(){
+    var rows = filtered().slice().reverse();
+    var q = function(s){ s = String(s==null?'':s); return /[;"\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; };
+    var lines = ['Дата;Объект;Тип;Название;Кому / от кого;Доход;Расход'];
+    var ti=0, to=0;
+    rows.forEach(function(r){
+      if (r.type==='in') ti+=r.amount; else to+=r.amount;
+      lines.push([fmtDate(r.date), r.object, r.type==='in'?'Доход':'Расход', r.title, r.who, r.type==='in'?r.amount:'', r.type==='out'?r.amount:''].map(q).join(';'));
+    });
+    lines.push(';;;;Итого;'+ti+';'+to);
+    lines.push(';;;;Остаток;'+(ti-to)+';');
+    deliver(new Blob(['﻿'+lines.join('\r\n')], {type:'text/csv;charset=utf-8'}), 'uchet-'+Parser.ymd(new Date())+'.csv');
+  };
+  $('mBackup').onclick = function(){
+    deliver(new Blob([JSON.stringify({app:'uchet-remont', v:1, saved:new Date().toISOString(), data:data}, null, 1)], {type:'application/json'}), 'uchet-kopiya-'+Parser.ymd(new Date())+'.json');
+  };
+  $('mRestore').onclick = function(){ $('restoreFile').click(); };
+  $('restoreFile').onchange = function(){
+    var f = this.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){
+      try {
+        var j = JSON.parse(rd.result), arr = Array.isArray(j) ? j : j.data;
+        if (!Array.isArray(arr)) throw 0;
+        var have = {}; data.forEach(function(x){ have[x.id]=1; });
+        var added = 0;
+        arr.forEach(function(x){ if (x && x.id && x.amount && !have[x.id]){ data.push(x); added++; } });
+        save(); render(); $('menuBg').classList.remove('open');
+        toast('Восстановлено записей: ' + added);
+      } catch(e){ toast('Это не файл копии'); }
+    };
+    rd.readAsText(f);
+    this.value = '';
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>
