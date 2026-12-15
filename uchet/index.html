@@ -708,16 +708,37 @@ if (typeof module !== 'undefined') module.exports = Parser;
   $('phrase').addEventListener('keydown', function(e){ if (e.key==='Enter'){ e.preventDefault(); $('parseBtn').click(); } });
 
   // ---------- Голос (бесплатно, встроен в браузер) ----------
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, listening = false, finalText = '';
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, listening = false, finalText = '', fails = 0;
+  var UA = navigator.userAgent || '';
+  var isIOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  var inApp = /Telegram|WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Line\/|VKClient|; wv\)|Electron|Claude/i.test(UA);
+  var openHint = isIOS ? 'Откройте сайт в Safari' : 'Откройте сайт в Chrome';
+
+  // Запасной способ: микрофон на клавиатуре телефона, работает всегда
+  function keyboardMode(reason){
+    $('micStatus').textContent = reason + ' Пока можно так: нажмите на поле ниже и на значок 🎤 на клавиатуре, скажите фразу и нажмите OK.';
+    $('phrase').focus();
+  }
   if (!SR){
     $('micBtn').style.opacity = .45;
-    $('micStatus').textContent = 'Этот браузер не умеет слушать. Откройте в Chrome (Android) или Safari (iPhone), либо нажмите микрофон на клавиатуре в поле ниже.';
+    $('micStatus').textContent = 'Здесь голос не работает. ' + openHint + ' или нажмите на поле ниже и на 🎤 на клавиатуре.';
+  } else if (inApp){
+    $('micStatus').textContent = 'Похоже, сайт открыт внутри мессенджера, там голос часто не работает. ' + openHint + ' (меню ⋮ или «Поделиться» → «Открыть в браузере»).';
   }
+
+  // Проверяем, правда ли нет доступа к микрофону, или это сам браузер не умеет распознавать речь
+  function checkMic(cb){
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return cb(null);
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){ st.getTracks().forEach(function(t){ t.stop(); }); cb(true); })
+      .catch(function(err){ cb(err && (err.name==='NotAllowedError' || err.name==='SecurityError') ? false : null); });
+  }
+
   $('micBtn').onclick = function(){
     if (!SR){ $('phrase').focus(); return; }
     if (listening){ rec.stop(); return; }
     rec = new SR(); rec.lang = 'ru-RU'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
     finalText = '';
+    var errored = false;
     rec.onstart = function(){ listening = true; $('micBtn').classList.add('on'); $('micStatus').textContent = 'Слушаю… говорите'; $('heard').textContent=''; };
     rec.onresult = function(e){
       var interim = ''; finalText = '';
@@ -726,15 +747,36 @@ if (typeof module !== 'undefined') module.exports = Parser;
       if (!finalText) finalText = interim;
     };
     rec.onerror = function(e){
-      var m = {'not-allowed':'Разрешите доступ к микрофону в настройках браузера','service-not-allowed':'Разрешите доступ к микрофону в настройках браузера','no-speech':'Ничего не услышал. Нажмите и скажите ещё раз','network':'Нет интернета: голос не распознать. Напишите фразу ниже','audio-capture':'Микрофон не найден'}[e.error];
-      $('micStatus').textContent = m || ('Ошибка: ' + e.error);
+      errored = true;
+      if (e.error==='aborted') { $('micStatus').textContent = 'Нажмите и говорите'; return; }
+      if (e.error==='no-speech'){ $('micStatus').textContent = 'Ничего не услышал. Нажмите и скажите ещё раз'; return; }
+      if (e.error==='network'){ keyboardMode('Голос не распознаётся: нет интернета или браузер не поддерживает.'); return; }
+      if (e.error==='audio-capture'){ $('micStatus').textContent = 'Микрофон занят или не найден. Закройте звонок или другое приложение с микрофоном и нажмите ещё раз.'; return; }
+      if (e.error==='not-allowed' || e.error==='service-not-allowed'){
+        fails++;
+        checkMic(function(ok){
+          if (ok===false){
+            $('micStatus').textContent = 'Браузер запретил микрофон для этого сайта. Нажмите на значок слева от адреса сайта (замок или «аА») → Микрофон → Разрешить, и обновите страницу.';
+          } else if (isIOS && e.error==='service-not-allowed'){
+            keyboardMode('На iPhone нужно включить Диктовку: Настройки → Основные → Клавиатура → Диктовка, и Siri.');
+          } else if (inApp){
+            keyboardMode(openHint + ', в мессенджере голос не работает.');
+          } else if (fails < 2){
+            $('micStatus').textContent = 'Доступ есть. Нажмите на микрофон ещё раз.';
+          } else {
+            keyboardMode('Этот браузер не даёт распознавать речь. ' + openHint + '.');
+          }
+        });
+        return;
+      }
+      $('micStatus').textContent = 'Не получилось (' + e.error + '). Нажмите ещё раз.';
     };
     rec.onend = function(){
       listening = false; $('micBtn').classList.remove('on');
-      if (finalText.trim()){ $('micStatus').textContent = 'Нажмите и говорите'; handlePhrase(finalText); }
-      else if ($('micStatus').textContent.indexOf('Слушаю')===0) $('micStatus').textContent = 'Ничего не услышал. Нажмите и скажите ещё раз';
+      if (finalText.trim()){ fails = 0; $('micStatus').textContent = 'Нажмите и говорите'; handlePhrase(finalText); }
+      else if (!errored) $('micStatus').textContent = 'Ничего не услышал. Нажмите и скажите ещё раз';
     };
-    try { rec.start(); } catch(err){ $('micStatus').textContent = 'Не удалось включить микрофон'; }
+    try { rec.start(); } catch(err){ $('micStatus').textContent = 'Нажмите на микрофон ещё раз'; }
   };
 
   function setView(v){ view=v; localStorage.setItem(KEY+'_view', v); $('vTable').className = v==='table'?'on':''; $('vList').className = v==='list'?'on':''; render(); }
